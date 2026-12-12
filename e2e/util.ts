@@ -41,6 +41,8 @@ export async function entrarComCodigo(page: Page, email: string) {
   const { config } = await import("dotenv");
   config({ path: [".env.local", ".env.example"], quiet: true });
   const sem = page.getByRole("link", { name: "Entrar sem senha, com código por e-mail" }).filter({ visible: true });
+  // Espera a tela carregar antes de decidir: senão o link ainda não existe e o teste segue sem clicar.
+  await expect(sem.or(campo(page, "Seu e-mail")).first()).toBeVisible();
   if (await sem.count()) await sem.click();
   await campo(page, "Seu e-mail").fill(email);
   await botao(page, "Receber código").click();
