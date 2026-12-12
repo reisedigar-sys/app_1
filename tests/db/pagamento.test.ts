@@ -150,6 +150,51 @@ describe("valor do sinal", () => {
       expect(await pagamentoDo(db, r.pedido_id)).toBeUndefined();
     });
   });
+
+  it("quem é da equipe e agenda o próprio pet pelo app paga o sinal como cliente; balcão e encaixe continuam sem", async () => {
+    await emTransacao(async (db) => {
+      await ligarSinal(db, "todos");
+      const servico = await banho(db);
+      // A atendente também é cliente da loja, com conta de tutora e um pet.
+      const [{ tutor }] = await db.rows<{ tutor: string }>(
+        "insert into public.tutor (user_id, nome, telefone_e164) values ($1, 'Alice Tutora', '+5511900000021') returning id as tutor",
+        [USUARIO.aliceAtendenteCentro],
+      );
+      const [{ pet }] = await db.rows<{ pet: string }>(
+        "insert into public.pet (tutor_id, nome, porte, pelagem) values ($1, 'Nina', 'pequeno', 'curta') returning id as pet",
+        [tutor],
+      );
+      const itens = JSON.stringify([{ pet_id: pet, servicos: [servico] }]);
+      const pedir = async (canal: string, inicio: string, encaixe = false) => {
+        await db.como(alice);
+        const [{ previsto }] = await db.rows<{ previsto: number }>("select public.sinal_previsto($1, 10000, 1) as previsto", [LOJA.centro]);
+        const [{ r }] = await db.rows<{ r: { pedido_id: string } }>(
+          `select public.criar_pedido($1, $2, $3::jsonb, $4::timestamptz, $5::public.canal_agendamento, $6,
+                                      ${encaixe ? "(select id from public.profissional where petshop_id = $1 order by ordem limit 1)" : "null"},
+                                      null, $7) as r`,
+          [LOJA.centro, tutor, itens, inicio, canal, crypto.randomUUID(), encaixe],
+        );
+        await db.comoSuperusuario();
+        const [{ tipo }] = await db.rows<{ tipo: string }>("select criado_por_tipo::text as tipo from public.pedido where id = $1", [r.pedido_id]);
+        return { previsto, tipo, pagamento: await pagamentoDo(db, r.pedido_id) };
+      };
+
+      // Pela página pública: a revisão mostra o sinal e o pedido cobra o mesmo valor.
+      const app = await pedir("app_proprio", as("16:00"));
+      expect(app.tipo).toBe("tutor");
+      expect(app.previsto).toBe(3000);
+      expect(app.pagamento?.valor_centavos).toBeGreaterThan(0);
+      expect(app.pagamento?.status).toBe("aguardando");
+
+      const balcao = await pedir("balcao", as("17:00"));
+      expect(balcao.tipo).toBe("equipe");
+      expect(balcao.pagamento).toBeUndefined();
+
+      const encaixe = await pedir("app_proprio", as("18:00"), true);
+      expect(encaixe.tipo).toBe("equipe");
+      expect(encaixe.pagamento).toBeUndefined();
+    });
+  });
 });
 
 describe("Pix pago ou vencido", () => {

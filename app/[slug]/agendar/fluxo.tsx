@@ -855,7 +855,7 @@ function FolhaRevisao(p: {
         </Botao>
         <p className="mt-2 text-center text-xs text-neutral-500">
           {p.sinal
-            ? `Pague o sinal por Pix em até 15 minutos para garantir o horário. Cancelando ${p.cancelarAte === "prazo já passou" ? "a partir de agora, o sinal fica com a loja" : `${p.cancelarAte}, o sinal volta para você; depois, fica com a loja`}.`
+            ? `Pague o sinal por Pix em até 15 minutos para garantir o horário. Cancelando ${!p.cancelarAte.startsWith("até ") ? "a partir de agora, o sinal fica com a loja" : `${p.cancelarAte}, o sinal volta para você; depois, fica com a loja`}.`
             : "O pagamento é feito na loja."}
         </p>
       </div>
