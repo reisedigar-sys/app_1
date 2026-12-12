@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 // Telas de configuração: ficam juntas em "Configurar", com um menu próprio.
 const CONFIGURACAO = [
@@ -77,28 +77,55 @@ export function NavegacaoOperacao({ lojaId, operacao }: { lojaId: string; operac
 /**
  * Menu das telas de configuração; só aparece dentro de "Configurar".
  * No computador, os botões quebram em linhas (tudo à vista, sem barra de rolagem). No celular, a fileira desliza
- * para o lado sem barra visível (o botão cortado na borda indica que há mais) e a tela atual é trazida para a vista.
+ * para o lado sem barra visível; a borda some em degradê enquanto houver mais botões daquele lado, e a tela atual
+ * é trazida para a vista quando está escondida.
  */
 export function NavegacaoConfiguracao({ lojaId }: { lojaId: string }) {
   const atual = usePathname();
   const base = `/painel/${lojaId}`;
   const lista = useRef<HTMLUListElement>(null);
   const visivel = ehConfiguracao(atual, base);
+  const [mais, setMais] = useState({ esquerda: false, direita: false });
 
-  useEffect(() => {
+  const medir = useCallback(() => {
+    const ul = lista.current;
+    if (!ul) return;
+    const esquerda = ul.scrollLeft > 1;
+    const direita = ul.scrollLeft + ul.clientWidth < ul.scrollWidth - 1;
+    setMais((m) => (m.esquerda === esquerda && m.direita === direita ? m : { esquerda, direita }));
+  }, []);
+
+  // Antes da pintura, para a fileira não aparecer no começo e pular em seguida.
+  useLayoutEffect(() => {
     const ul = lista.current;
     const ativo = ul?.querySelector<HTMLElement>("[aria-current=page]");
-    if (!ul || !ativo || ul.scrollWidth <= ul.clientWidth) return;
-    // Rola só a fileira (scrollIntoView rolaria a página inteira).
-    ul.scrollLeft = ativo.offsetLeft - (ul.clientWidth - ativo.offsetWidth) / 2;
-  }, [atual, visivel]);
+    if (ul && ativo) {
+      const inicio = ativo.offsetLeft - ul.offsetLeft;
+      const fim = inicio + ativo.offsetWidth;
+      // Só rola se o botão atual estiver (mesmo em parte) fora da vista; rola só a fileira, nunca a página.
+      if (inicio < ul.scrollLeft || fim > ul.scrollLeft + ul.clientWidth) {
+        ul.scrollLeft = inicio - (ul.clientWidth - ativo.offsetWidth) / 2;
+      }
+    }
+    medir();
+  }, [atual, visivel, medir]);
+
+  useEffect(() => {
+    if (!visivel) return;
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, [visivel, medir]);
 
   if (!visivel) return null;
   return (
     <nav aria-label="Configuração da loja" className="-mx-4 md:mx-0">
       <ul
         ref={lista}
-        className="flex gap-1.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden"
+        onScroll={medir}
+        data-mais-esquerda={mais.esquerda || undefined}
+        data-mais-direita={mais.direita || undefined}
+        style={{ maskImage: mascara(mais.esquerda, mais.direita), WebkitMaskImage: mascara(mais.esquerda, mais.direita) }}
+        className="flex gap-1.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:flex-wrap md:overflow-visible md:px-0 md:[mask-image:none]! [&::-webkit-scrollbar]:hidden"
       >
         {CONFIGURACAO.map(([sufixo, rotulo]) => {
           const href = base + sufixo;
@@ -107,7 +134,7 @@ export function NavegacaoConfiguracao({ lojaId }: { lojaId: string }) {
               <Link
                 href={href}
                 aria-current={atual.startsWith(href) ? "page" : undefined}
-                className="flex min-h-10 items-center whitespace-nowrap rounded-full border border-neutral-200 px-3 text-sm text-neutral-600 hover:bg-neutral-100 aria-[current=page]:border-marca-700 aria-[current=page]:bg-marca-50 aria-[current=page]:text-marca-800 md:min-h-9 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:aria-[current=page]:bg-marca-950 dark:aria-[current=page]:text-marca-300"
+                className="flex min-h-11 items-center whitespace-nowrap rounded-full border border-neutral-200 px-3 text-sm text-neutral-600 hover:bg-neutral-100 aria-[current=page]:border-marca-700 aria-[current=page]:bg-marca-50 aria-[current=page]:text-marca-800 md:min-h-9 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:aria-[current=page]:bg-marca-950 dark:aria-[current=page]:text-marca-300"
               >
                 {rotulo}
               </Link>
@@ -117,4 +144,10 @@ export function NavegacaoConfiguracao({ lojaId }: { lojaId: string }) {
       </ul>
     </nav>
   );
+}
+
+/** Degradê nas bordas da fileira (máscara: funciona no claro e no escuro, sem repetir a cor do fundo). */
+function mascara(esquerda: boolean, direita: boolean) {
+  if (!esquerda && !direita) return undefined;
+  return `linear-gradient(to right, ${esquerda ? "transparent, black 40px" : "black"}, ${direita ? "black calc(100% - 40px), transparent" : "black"})`;
 }
