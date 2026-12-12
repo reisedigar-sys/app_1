@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AvisosPush } from "@/components/avisos-push";
+import { EmailDaConta } from "@/components/email-da-conta";
 import { Aviso, Cartao, Carregando, Titulo } from "@/components/ui";
 import { exigirLoja } from "@/lib/painel/sessao";
 import { createClient } from "@/lib/supabase/server";
@@ -99,6 +100,9 @@ async function Conteudo({ params }: { params: Promise<{ lojaId: string }> }) {
           texto="Receba um aviso quando um cliente agendar ou cancelar pelo app e quando alguém não confirmar. Cada pessoa liga no próprio celular."
         />
       </Cartao>
+
+      {/* Da pessoa logada, não da loja: cada um troca o próprio e-mail de acesso. */}
+      <EmailDaConta className="mt-4" />
 
       {c.servicos_incompletos.length > 0 && (
         <Cartao className="mt-4">

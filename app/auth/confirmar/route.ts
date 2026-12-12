@@ -4,7 +4,7 @@ import { caminhoSeguro } from "@/lib/conta/voltar";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Destino dos links de e-mail do Supabase Auth (por enquanto, a recuperação de senha). Aceita os dois formatos:
+ * Destino dos links de e-mail do Supabase Auth (recuperação de senha e troca de e-mail, que passa `next=/auth/email`). Aceita os dois formatos:
  * `token_hash` + `type` (modelo de e-mail do docs/ambientes.md; funciona em qualquer navegador) e `code` (modelo padrão,
  * fluxo PKCE; funciona no mesmo navegador em que o link foi pedido). Abre a sessão e segue para `next`.
  */

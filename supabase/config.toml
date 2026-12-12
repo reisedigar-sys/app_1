@@ -252,6 +252,12 @@ otp_expiry = 3600
 subject = "Salão do Pet: crie sua nova senha"
 content_path = "./supabase/templates/recuperar-senha.html"
 
+# Troca de e-mail: mesmo formato (token_hash, type=email_change), termina em /auth/email. Com a troca segura
+# (double_confirm_changes), vai um e-mail para o endereço atual e outro para o novo, cada um com o seu link.
+[auth.email.template.email_change]
+subject = "Salão do Pet: confirme a troca de e-mail"
+content_path = "./supabase/templates/trocar-email.html"
+
 # [auth.email.template.invite]
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"

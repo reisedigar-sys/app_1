@@ -1,19 +1,11 @@
 "use server";
 
-import { headers } from "next/headers";
 import { z } from "zod";
+import { origem } from "@/lib/origem";
 import { type Estado, dadosDoForm, errosDeValidacao } from "@/lib/painel/estado";
 import { createClient } from "@/lib/supabase/server";
 
 const para = z.enum(["tutor", "equipe"]).catch("tutor");
-
-/** Endereço do app nesta requisição (Vercel e local), para o link do e-mail voltar para o mesmo ambiente. */
-async function origem() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const protocolo = h.get("x-forwarded-proto") ?? (host?.startsWith("127.0.0.1") || host?.startsWith("localhost") ? "http" : "https");
-  return `${protocolo}://${host}`;
-}
 
 export async function pedirNovaSenha(_: Estado, form: FormData): Promise<Estado> {
   const dados = z

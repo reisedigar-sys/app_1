@@ -145,6 +145,10 @@ Cuidados:
   agenda da equipe). `situacao_lojas` calcula aberto/fecha/abre no fuso da loja; bloqueio da loja inteira fecha.
   Loja sem horário não mostra selo. Lojas existentes começaram com a união das janelas da equipe. Selo coral (aberto)
   ou cinza (fechado), `components/selo-funcionamento.tsx`.
+- E-mail de acesso (migração 020): cartão `components/email-da-conta.tsx` em Seus dados (tutor) e em Configurar (equipe;
+  é da pessoa, não da loja). A troca usa `auth.updateUser` e só vale depois dos links de confirmação (modelo
+  `supabase/templates/trocar-email.html`, termina em `/auth/email`); `tutor.email` acompanha por trigger em `auth.users`.
+  O Supabase local sobe sem servidor de e-mail: o E2E gera o link pela API de administração.
 - Preços (`/precos`): "Preço para todas", "Mesmo preço e tempo para todos" (abre assim em adicional sem tabela),
   copiar a tabela de outro serviço e aviso antes de trocar de serviço sem salvar (`lib/painel/precos.ts`). Valores
   aceitam vírgula ou ponto como decimal ("45.90" = R$ 45,90; `reaisParaCentavos`).

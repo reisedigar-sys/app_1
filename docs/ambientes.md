@@ -152,6 +152,11 @@ sempre para `{Site URL}/auth/confirmar`, mesmo quando o pedido sai do painel do 
 recovery*), que não informa endereço de volta. Com o modelo padrão, só no mesmo navegador em que a pessoa pediu o link. Sem SMTP próprio (abaixo), o e-mail só chega para
 os membros da organização no Supabase.
 
+*Authentication → Emails → Templates → Change email address*: assunto `Salão do Pet: confirme a troca de e-mail` e, no
+corpo, o conteúdo de `supabase/templates/trocar-email.html` (o link vai para `{Site URL}/auth/confirmar` e termina em
+`/auth/email`). Em *Authentication → Sign In / Providers → Email*, deixe **Secure email change** ligado (padrão): a troca
+pedida em Seus dados (cliente) ou Configurar (loja) só vale depois de abrir o link enviado ao e-mail atual e o enviado ao novo.
+
 ### Domínio
 1. Domínio `salaodopet.com.br` comprado na Hostgator (01/11/2026); o DNS é editado no painel da Hostgator.
 2. Na Vercel, *Settings → Domains*: `salaodopet.com.br` (Production, com `www` redirecionando para ele) e
