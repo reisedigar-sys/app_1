@@ -14,7 +14,7 @@ test("o app instalado pela página da loja tem o nome e o ícone dela", async ({
 });
 
 test("tutor vê as lojas em que é cliente e liga ou desliga os avisos pelo WhatsApp de cada uma", async ({ page }) => {
-  await page.goto("/conta/entrar?voltar=/conta/lojas");
+  await page.goto("/conta/entrar?modo=senha&voltar=/conta/lojas");
   await campo(page, "E-mail").fill("ana@tutor.test");
   await campo(page, "Senha").fill("senha123");
   await botao(page, "Entrar").click();

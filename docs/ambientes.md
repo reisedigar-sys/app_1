@@ -152,6 +152,25 @@ sempre para `{Site URL}/auth/confirmar`, mesmo quando o pedido sai do painel do 
 recovery*), que não informa endereço de volta. Com o modelo padrão, só no mesmo navegador em que a pessoa pediu o link. Sem SMTP próprio (abaixo), o e-mail só chega para
 os membros da organização no Supabase.
 
+*Authentication → Emails → Templates*: o tutor entra **sem senha, com um código** enviado por e-mail (`/conta/entrar`).
+Conta nova recebe o modelo **Confirm signup**; conta que já existe, o **Magic link**. Os dois precisam mostrar o código:
+- **Confirm signup**: assunto `Salão do Pet: seu código para entrar`, corpo = `supabase/templates/confirmar-cadastro.html`
+  (código + o link padrão `{{ .ConfirmationURL }}`, para quem se cadastra com senha, como a equipe).
+- **Magic link**: mesmo assunto, corpo = `supabase/templates/entrar-codigo.html`.
+
+Sem esses modelos, o e-mail chega só com um link e o tutor fica sem o código. O link padrão volta para
+`/auth/confirmar?cadastro=...&next=<loja de onde a pessoa veio>` (coberto pelo `/**` das Redirect URLs) e só abre a
+sessão no mesmo navegador (PKCE); em outro, a tela de entrar pede o código. Não troque o link por um com `token_hash`:
+ele abriria a sessão em qualquer navegador, e quem criou a conta com o e-mail de outra pessoa (e sabe a senha) ficaria
+com a conta. Pelo mesmo motivo, entrar pelo código troca a senha da conta por uma aleatória e derruba as outras sessões,
+a menos que a senha tenha sido criada pelo dono do e-mail em "Esqueci a senha" (marca `senha_do_dono` em `app_metadata`).
+
+*Authentication → Sign In / Providers → Email*: **Email OTP Length** = 6 (a tela aceita de 6 a 10) e **Email OTP
+Expiration** = 900 s (15 min; vale também para os links de "Esqueci a senha" e de troca de e-mail). *Authentication → Rate Limits*: e-mails por hora de acordo com o movimento (cada entrada é um
+e-mail); o Supabase também só deixa pedir outro código para o mesmo e-mail depois de cerca de 1 minuto. Como os pedidos saem do
+servidor do app, os limites por IP do Supabase valem para todos juntos: se houver abuso, o próximo passo é um captcha
+(Cloudflare Turnstile) no envio do código.
+
 *Authentication → Emails → Templates → Change email address*: assunto `Salão do Pet: confirme a troca de e-mail` e, no
 corpo, o conteúdo de `supabase/templates/trocar-email.html` (o link vai para `{Site URL}/auth/confirmar` e termina em
 `/auth/email`). Em *Authentication → Sign In / Providers → Email*, deixe **Secure email change** ligado (padrão): a troca

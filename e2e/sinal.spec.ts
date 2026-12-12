@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { config } from "dotenv";
 import pg from "pg";
-import { botao, campo, entrar, texto } from "./util";
+import { botao, campo, entrar, texto, entrarComCodigo } from "./util";
 
 // Semanas 8a e 8b: sinal por Pix com o provedor de teste (ambiente local, sem a chave do Asaas).
 const CENTRO = "20000000-0000-0000-0000-000000000001";
@@ -21,11 +21,7 @@ async function sql(consulta: string, params: unknown[] = []) {
 async function criarTutorComPet(page: Page) {
   const sufixo = Date.now().toString().slice(-8);
   await page.goto("/conta/entrar?voltar=/conta/pets/novo");
-  await page.getByRole("link", { name: "Criar conta" }).click();
-  await expect(page.getByRole("link", { name: "Criar conta" })).toHaveAttribute("aria-current", "page");
-  await campo(page, "E-mail").fill(`sinal-${sufixo}@e2e.test`);
-  await campo(page, "Senha").fill("senha-segura-123");
-  await botao(page, "Criar conta").click();
+  await entrarComCodigo(page, `sinal-${sufixo}@e2e.test`);
   await expect(page.getByRole("heading", { name: "Seus dados" })).toBeVisible();
   await campo(page, "Seu nome").fill("Teste Sinal");
   await campo(page, "Celular (WhatsApp)").fill(`118${sufixo}`);

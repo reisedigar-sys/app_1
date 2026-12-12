@@ -10,7 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:start": "supabase start -x studio,imgproxy,vector,logflare,edge-runtime,supavisor,mailpit",
+    "db:start": "supabase start -x studio,imgproxy,vector,logflare,edge-runtime,supavisor",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local --schema public > lib/supabase/database.types.tmp && mv lib/supabase/database.types.tmp lib/supabase/database.types.ts && prettier --write lib/supabase/database.types.ts",

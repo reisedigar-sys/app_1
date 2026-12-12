@@ -20,7 +20,7 @@ test("tutor vê o e-mail de acesso em Seus dados e confirma a troca pelo link", 
   const tutor = await supabase.from("tutor").insert({ user_id: criado.user!.id, nome: "E2E Troca de e-mail", telefone_e164: `+55119${String(Date.now()).slice(-8)}`, email });
   expect(tutor.error).toBeNull();
 
-  await page.goto("/conta/entrar");
+  await page.goto("/conta/entrar?modo=senha");
   await campo(page, "E-mail").fill(email);
   await campo(page, "Senha").fill("senha-antiga-1");
   await botao(page, "Entrar").click();

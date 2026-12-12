@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Carregando } from "@/components/ui";
+import { Aviso, Carregando } from "@/components/ui";
 import { FormularioCadastro, FormularioEntrar } from "./formularios";
 
 export const metadata: Metadata = { title: "Entrar" };
@@ -21,10 +21,15 @@ export default function EntrarPage({ searchParams }: PageProps<"/entrar">) {
 }
 
 async function Formularios({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const cadastro = (await searchParams).modo === "cadastrar";
+  const sp = await searchParams;
+  const cadastro = sp.modo === "cadastrar";
+  const aviso = sp.aviso === "confirmacao";
   const aba = "flex min-h-10 items-center justify-center rounded-md font-medium aria-[current=page]:bg-white aria-[current=page]:shadow-sm dark:aria-[current=page]:bg-neutral-800";
   return (
     <div className="flex flex-col gap-6">
+      {aviso && (
+        <Aviso tipo="info">Não deu para abrir sua conta por esse link. Se você já confirmou o e-mail, entre com sua senha para continuar.</Aviso>
+      )}
       <nav aria-label="Entrar ou criar conta" className="grid grid-cols-2 rounded-lg bg-neutral-100 p-1 text-sm dark:bg-neutral-900">
         <Link href="/entrar" replace aria-current={cadastro ? undefined : "page"} className={aba}>
           Entrar
