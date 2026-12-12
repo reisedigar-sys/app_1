@@ -17,7 +17,7 @@ test("tutor novo entra pelo código, sem senha, e vai do perfil ao primeiro pet 
   await page.goto(LOJA);
   await page.getByRole("link", { name: "Agendar banho e tosa" }).click();
   await expect(page).toHaveURL(/\/conta\/entrar\?voltar=/);
-  await expect(campo(page, "Senha")).toHaveCount(0);
+  await page.getByRole("link", { name: "Entrar sem senha, com código por e-mail" }).click();
 
   // Código errado avisa e deixa tentar de novo (sem pedir outro: o Supabase limita novos envios por um minuto).
   const email = `codigo-${sufixo}@e2e.test`;
@@ -77,7 +77,6 @@ test("quem já tem senha ainda entra com ela", async ({ page }) => {
   const { error } = await admin().auth.admin.createUser({ email, password: "senha-segura-123", email_confirm: true });
   expect(error).toBeNull();
   await page.goto(`/conta/entrar?voltar=${encodeURIComponent(AGENDAR)}`);
-  await page.getByRole("link", { name: "Prefiro entrar com senha" }).click();
   await campo(page, "E-mail").fill(email);
   await campo(page, "Senha").fill("senha-segura-123");
   await botao(page, "Entrar").click();
@@ -89,5 +88,5 @@ test("link do e-mail que não abre a sessão leva para entrar e segue para a loj
   await page.goto(`/auth/confirmar?cadastro=tutor&next=${encodeURIComponent(AGENDAR)}&code=invalido`);
   await expect(page).toHaveURL(new RegExp(`/conta/entrar\\?.*voltar=${encodeURIComponent(AGENDAR)}`));
   await expect(texto(page, /Não deu para abrir sua conta por esse link/)).toBeVisible();
-  await expect(campo(page, "Seu e-mail")).toBeVisible();
+  await expect(campo(page, "Senha")).toBeVisible();
 });

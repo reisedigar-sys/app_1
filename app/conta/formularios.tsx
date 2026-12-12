@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { BotaoEnviar, FormAcao } from "@/components/form-acao";
 import { Aviso, Campo } from "@/components/ui";
-import { entrarComCodigo, entrarTutor, enviarCodigo, salvarPerfil } from "./acoes";
+import { cadastrarTutor, entrarComCodigo, entrarTutor, enviarCodigo, salvarPerfil } from "./acoes";
 
 /** Entrar ou criar conta com um código enviado por e-mail: sem senha e sem sair do app. */
 export function FormularioCodigo({ voltar }: { voltar: string }) {
@@ -73,6 +73,20 @@ export function FormularioEntrarTutor({ voltar }: { voltar: string }) {
           <input type="hidden" name="voltar" value={voltar} />
           <Campo rotulo="E-mail" nome="email" type="email" autoComplete="email" erro={erros.email} />
           <Campo rotulo="Senha" nome="senha" type="password" autoComplete="current-password" erro={erros.senha} />
+        </>
+      )}
+    </FormAcao>
+  );
+}
+
+export function FormularioCadastroTutor({ voltar }: { voltar: string }) {
+  return (
+    <FormAcao acao={cadastrarTutor} rotuloEnviar="Criar conta">
+      {(erros) => (
+        <>
+          <input type="hidden" name="voltar" value={voltar} />
+          <Campo rotulo="E-mail" nome="email" type="email" autoComplete="email" erro={erros.email} />
+          <Campo rotulo="Senha" nome="senha" type="password" autoComplete="new-password" erro={erros.senha} ajuda="Pelo menos 8 caracteres." />
         </>
       )}
     </FormAcao>

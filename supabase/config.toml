@@ -260,11 +260,10 @@ content_path = "./supabase/templates/recuperar-senha.html"
 subject = "Salão do Pet: confirme a troca de e-mail"
 content_path = "./supabase/templates/trocar-email.html"
 
-# Entrar sem senha (tutor): o Supabase manda um código. Conta nova recebe o modelo de confirmação; conta existente, o
-# de magic link. Os dois mostram {{ .Token }}. O da confirmação mantém o link padrão (PKCE, só abre a sessão no mesmo
-# navegador) para quem se cadastra com senha (equipe). Nos projetos hospedados, colar no painel (docs/ambientes.md).
+# Cadastro com senha (padrão): o modelo de confirmação traz o link padrão (PKCE, só abre a sessão no mesmo navegador)
+# e também o código, para quem usa "Entrar sem senha". Conta que já existe e pede código recebe o de magic link. Nos projetos hospedados, colar no painel (docs/ambientes.md).
 [auth.email.template.confirmation]
-subject = "Salão do Pet: seu código para entrar"
+subject = "Salão do Pet: confirme seu e-mail"
 content_path = "./supabase/templates/confirmar-cadastro.html"
 
 [auth.email.template.magic_link]
