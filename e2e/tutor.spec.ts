@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { proximo } from "../tests/helpers/datas";
-import { botao, campo, texto } from "./util";
+import { botao, campo, entrarComCodigo, texto } from "./util";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const TER = proximo(2, 14); // terça com a agenda da loja livre
@@ -39,19 +39,15 @@ test("tutor novo agenda 2 pets pelo fluxo e vê os agendamentos gravados", async
   await expect(page.getByRole("heading", { name: "Pet Feliz Centro" })).toBeVisible();
   await page.getByRole("link", { name: "Agendar banho e tosa" }).click();
   await expect(page).toHaveURL(/\/conta\/entrar\?voltar=/);
-  await page.getByRole("link", { name: "Criar conta" }).click();
-  await expect(page.getByRole("link", { name: "Criar conta" })).toHaveAttribute("aria-current", "page");
-  await campo(page, "E-mail").fill(`tutor-${sufixo}@e2e.test`);
-  await campo(page, "Senha").fill("senha-segura-123");
-  await botao(page, "Criar conta").click();
+  await entrarComCodigo(page, `tutor-${sufixo}@e2e.test`);
 
   // Perfil (nome e celular) e volta para o fluxo
   await expect(page.getByRole("heading", { name: "Seus dados" })).toBeVisible();
   await campo(page, "Seu nome").fill("Teste Tutor");
   await campo(page, "Celular (WhatsApp)").fill(`119${sufixo}`);
   await botao(page, "Salvar e continuar").click();
-  await expect(texto(page, "Quem vai tomar banho?")).toBeVisible();
-  await expect(texto(page, "Você ainda não cadastrou nenhum pet.")).toBeVisible();
+  // Sem pet, vai direto cadastrar o primeiro e volta para o agendamento.
+  await expect(page.getByRole("heading", { name: "Cadastrar pet" })).toBeVisible();
 
   await cadastrarPet(page, "Rex", "Grande", "Longa");
   await cadastrarPet(page, "Pipoca", "Pequeno", "Curta");
@@ -159,7 +155,7 @@ test("tutor novo agenda 2 pets pelo fluxo e vê os agendamentos gravados", async
 });
 
 test("tutor com histórico vê a contagem do próximo, desiste de cancelar e agenda de novo o último banho", async ({ page }) => {
-  await page.goto("/conta/entrar?voltar=/conta/agendamentos");
+  await page.goto("/conta/entrar?modo=senha&voltar=/conta/agendamentos");
   await campo(page, "E-mail").fill("ana@tutor.test");
   await campo(page, "Senha").fill("senha123");
   await botao(page, "Entrar").click();
@@ -186,7 +182,7 @@ test("tutor com histórico vê a contagem do próximo, desiste de cancelar e age
 });
 
 test("em Meus pets, o cartão mostra o último atendimento e agenda direto para o pet", async ({ page }) => {
-  await page.goto("/conta/entrar?voltar=/conta/pets");
+  await page.goto("/conta/entrar?modo=senha&voltar=/conta/pets");
   await campo(page, "E-mail").fill("ana@tutor.test");
   await campo(page, "Senha").fill("senha123");
   await botao(page, "Entrar").click();
@@ -201,7 +197,7 @@ test("em Meus pets, o cartão mostra o último atendimento e agenda direto para 
 });
 
 test("no cadastro, a raça sugere porte e pelagem e o resto fica recolhido", async ({ page }) => {
-  await page.goto("/conta/entrar?voltar=/conta/pets/novo");
+  await page.goto("/conta/entrar?modo=senha&voltar=/conta/pets/novo");
   await campo(page, "E-mail").fill("bruno@tutor.test");
   await campo(page, "Senha").fill("senha123");
   await botao(page, "Entrar").click();
@@ -226,7 +222,7 @@ test("no cadastro, a raça sugere porte e pelagem e o resto fica recolhido", asy
 });
 
 test("com um só profissional apto, o fluxo mostra quem atende em vez do filtro", async ({ page }) => {
-  await page.goto("/conta/entrar?voltar=/banho-e-cia-moema/agendar");
+  await page.goto("/conta/entrar?modo=senha&voltar=/banho-e-cia-moema/agendar");
   await campo(page, "E-mail").fill("ana@tutor.test");
   await campo(page, "Senha").fill("senha123");
   await botao(page, "Entrar").click();

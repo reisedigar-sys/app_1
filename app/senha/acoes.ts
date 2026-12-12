@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { origem } from "@/lib/origem";
 import { type Estado, dadosDoForm, errosDeValidacao } from "@/lib/painel/estado";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const para = z.enum(["tutor", "equipe"]).catch("tutor");
@@ -40,5 +41,8 @@ export async function salvarNovaSenha(_: Estado, form: FormData): Promise<Estado
   if (error?.code === "same_password") return { ok: false, erros: { senha: "Use uma senha diferente da anterior." } };
   if (error?.code === "weak_password") return { ok: false, erros: { senha: "Essa senha é fácil de adivinhar. Escolha outra." } };
   if (error) return { ok: false, mensagem: "O link expirou ou já foi usado. Peça um novo em “Esqueci a senha”." };
+  // Senha criada por quem abriu o link do e-mail: entrar pelo código não a descarta (app/conta/acoes.ts).
+  const { data: usuario } = await supabase.auth.getUser();
+  if (usuario.user) await createAdminClient().auth.admin.updateUserById(usuario.user.id, { app_metadata: { senha_do_dono: true } });
   return { ok: true, destino: dados.data.para === "equipe" ? "/painel" : "/conta" };
 }
