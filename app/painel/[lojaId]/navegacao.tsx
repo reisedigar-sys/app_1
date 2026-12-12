@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 // Telas de configuração: ficam juntas em "Configurar", com um menu próprio.
 const CONFIGURACAO = [
@@ -74,22 +74,40 @@ export function NavegacaoOperacao({ lojaId, operacao }: { lojaId: string; operac
   );
 }
 
-/** Menu das telas de configuração; só aparece dentro de "Configurar". */
+/**
+ * Menu das telas de configuração; só aparece dentro de "Configurar".
+ * No computador, os botões quebram em linhas (tudo à vista, sem barra de rolagem). No celular, a fileira desliza
+ * para o lado sem barra visível (o botão cortado na borda indica que há mais) e a tela atual é trazida para a vista.
+ */
 export function NavegacaoConfiguracao({ lojaId }: { lojaId: string }) {
   const atual = usePathname();
   const base = `/painel/${lojaId}`;
-  if (!ehConfiguracao(atual, base)) return null;
+  const lista = useRef<HTMLUListElement>(null);
+  const visivel = ehConfiguracao(atual, base);
+
+  useEffect(() => {
+    const ul = lista.current;
+    const ativo = ul?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!ul || !ativo || ul.scrollWidth <= ul.clientWidth) return;
+    // Rola só a fileira (scrollIntoView rolaria a página inteira).
+    ul.scrollLeft = ativo.offsetLeft - (ul.clientWidth - ativo.offsetWidth) / 2;
+  }, [atual, visivel]);
+
+  if (!visivel) return null;
   return (
-    <nav aria-label="Configuração da loja" className="-mx-4 overflow-x-auto px-4">
-      <ul className="flex gap-1 pb-2">
+    <nav aria-label="Configuração da loja" className="-mx-4 md:mx-0">
+      <ul
+        ref={lista}
+        className="flex gap-1.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden"
+      >
         {CONFIGURACAO.map(([sufixo, rotulo]) => {
           const href = base + sufixo;
           return (
-            <li key={href}>
+            <li key={href} className="shrink-0">
               <Link
                 href={href}
                 aria-current={atual.startsWith(href) ? "page" : undefined}
-                className="flex min-h-10 items-center whitespace-nowrap rounded-full border border-neutral-200 px-3 text-sm text-neutral-600 hover:bg-neutral-100 aria-[current=page]:border-marca-700 aria-[current=page]:bg-marca-50 aria-[current=page]:text-marca-800 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:aria-[current=page]:bg-marca-950 dark:aria-[current=page]:text-marca-300"
+                className="flex min-h-10 items-center whitespace-nowrap rounded-full border border-neutral-200 px-3 text-sm text-neutral-600 hover:bg-neutral-100 aria-[current=page]:border-marca-700 aria-[current=page]:bg-marca-50 aria-[current=page]:text-marca-800 md:min-h-9 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:aria-[current=page]:bg-marca-950 dark:aria-[current=page]:text-marca-300"
               >
                 {rotulo}
               </Link>
