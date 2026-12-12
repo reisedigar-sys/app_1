@@ -193,9 +193,9 @@ Cuidados:
 - "Aberto agora" ([Tutor]) em revisão: migração 019 (`horario_funcionamento`, `situacao_lojas`,
   `copiar_horario_da_equipe`), selo na página da loja, na lista de unidades e em Minhas lojas, horário da semana na
   página da loja e Configurar → Funcionamento.
-- Cadastro leve ([Tutor]) em revisão: tutor entra sem senha, com código por e-mail (`/conta/entrar`; "Prefiro entrar
-  com senha" continua), o link do cadastro volta para a loja de origem e, sem pet, o perfil leva direto ao primeiro pet.
-  Antes do merge: colar os modelos "Confirm signup" e "Magic link" (com o código) no Supabase (`docs/ambientes.md`).
+- Cadastro do tutor ([Tutor], PR #54 e seguinte): senha continua o padrão (decisão do Edigar, 12/12); o link de
+  confirmação volta para a loja de origem, a loja entra em Minhas lojas já no perfil (vínculo sem autorização de
+  contato) e, sem pet, o perfil leva direto ao primeiro pet. "Entrar sem senha, com código por e-mail" é opção.
 - Próximo: conta real do Asaas e segredos de produção para levar a semana 8; 7b (bot de agendamento no número da loja) depois de a 7a estar no ar e da aprovação como *Tech Provider*.
 
 ## Pendências fora do código (decisão ou ação do dono do produto)
@@ -296,8 +296,8 @@ Cuidados:
 - E2E: clientes de balcão criados nos testes têm nome "E2E …" e são apagados por `e2e/limpeza.ts`.
 
 ## Decisões da semana 4
-- **Login do tutor só por e-mail** por enquanto (desde 12/12/2026, com código de uso único, sem senha; entrar pelo
-  código descarta uma senha que não foi criada pelo dono em "Esqueci a senha", contra conta pré-criada por terceiro). O telefone é obrigatório no perfil, mas não verificado: um cadastro
+- **Login do tutor só por e-mail** por enquanto (e-mail e senha; desde 12/12/2026 também código de uso único por
+  e-mail; entrar pelo código descarta uma senha sem a marca `senha_do_dono`, contra conta pré-criada por terceiro). O telefone é obrigatório no perfil, mas não verificado: um cadastro
   feito no balcão (sem conta) e um com conta podem ter o mesmo número até a verificação por código (com o WhatsApp),
   que vai unir os dois. Ninguém assume o histórico de outra pessoa só digitando um telefone.
 - **Unidade depois do serviço**: o catálogo é de cada unidade; o pedido é traduzido para a unidade escolhida pelo

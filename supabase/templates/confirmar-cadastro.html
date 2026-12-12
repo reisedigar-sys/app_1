@@ -1,5 +1,5 @@
-<h2>Seu código para entrar</h2>
-<p>Digite este código no Salão do Pet para criar sua conta com o e-mail {{ .Email }}:</p>
-<p style="font-size:28px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
-<p>Se você criou a conta com senha, também pode <a href="{{ .ConfirmationURL }}">confirmar o e-mail por este link</a> (abra no mesmo celular do cadastro).</p>
-<p>O código vale por 15 minutos e só pode ser usado uma vez. Se não foi você, ignore este e-mail.</p>
+<h2>Confirme seu e-mail</h2>
+<p>Falta um passo para usar o Salão do Pet com o e-mail {{ .Email }}.</p>
+<p><a href="{{ .ConfirmationURL }}">Confirmar e voltar para a loja</a></p>
+<p>Abra o link no mesmo celular em que você fez o cadastro. Se preferir, digite este código na tela de entrar ("Entrar sem senha"): <strong>{{ .Token }}</strong></p>
+<p>O link e o código valem por 15 minutos e só podem ser usados uma vez. Se não foi você, ignore este e-mail.</p>

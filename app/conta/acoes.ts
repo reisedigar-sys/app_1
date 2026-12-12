@@ -7,6 +7,7 @@ import { mensagemDeErro } from "@/lib/painel/erros";
 import { type Estado, dadosDoForm, errosDeValidacao } from "@/lib/painel/estado";
 import { telefoneParaE164 } from "@/lib/painel/formatos";
 import { mensagemDeLogin } from "@/lib/conta/erro-login";
+import { lojaPorSlug } from "@/lib/loja-publica";
 import { origem } from "@/lib/origem";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -24,6 +25,26 @@ export async function entrarTutor(_: Estado, form: FormData): Promise<Estado> {
   if (error) return { ok: false, mensagem: mensagemDeLogin(error) };
   // Carga completa: telas visitadas antes do login (que mandavam para o login) não podem ser reaproveitadas.
   return { ok: true, destino: caminhoSeguro(form.get("voltar")) };
+}
+
+export async function cadastrarTutor(_: Estado, form: FormData): Promise<Estado> {
+  const dados = credenciais.safeParse(dadosDoForm(form));
+  if (!dados.success) return errosDeValidacao(dados.error);
+  const supabase = await createClient();
+  const voltar = caminhoSeguro(form.get("voltar"));
+  // O link de confirmação abre a sessão em /auth/confirmar e segue para a tela de onde a pessoa veio (ex.: a loja).
+  const { data, error } = await supabase.auth.signUp({
+    email: dados.data.email,
+    password: dados.data.senha,
+    options: { emailRedirectTo: `${await origem()}/auth/confirmar?cadastro=tutor&next=${encodeURIComponent(voltar)}` },
+  });
+  if (error) {
+    if (error.code === "user_already_exists") return { ok: false, mensagem: "Já existe uma conta com esse e-mail. Entre com ela." };
+    return { ok: false, mensagem: "Não foi possível criar a conta. Tente de novo." };
+  }
+  if (!data.session)
+    return { ok: true, mensagem: `Conta criada. Enviamos um link para ${dados.data.email}: abra o link neste celular e você volta direto para a loja.` };
+  return { ok: true, destino: comVoltar("/conta/perfil", voltar) };
 }
 
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email("Informe um e-mail válido."));
@@ -106,12 +127,26 @@ export async function salvarPerfil(_: Estado, form: FormData): Promise<Estado> {
     return { ok: false, mensagem: mensagemDeErro(error, { duplicado }), erros: error.code === "23505" ? { telefone: duplicado } : undefined };
   }
   const voltar = caminhoSeguro(form.get("voltar"));
+  await vincularLojaDeOrigem(supabase, tutorId, voltar);
   // A caminho do agendamento e sem nenhum pet: vai direto cadastrar o primeiro (a tela de agendar ficaria vazia).
   if (/^\/[^/]+\/agendar(\?|$)/.test(voltar)) {
     const { count } = await supabase.from("pet").select("id", { count: "exact", head: true }).eq("tutor_id", tutorId).eq("ativo", true);
     if (count === 0) return { ok: true, destino: comVoltar("/conta/pets/novo", voltar) };
   }
   return { ok: true, destino: voltar };
+}
+
+/**
+ * Quem se cadastra a partir do link de uma loja passa a tê-la em Minhas lojas na hora (antes, só depois do primeiro
+ * agendamento). Só cria o vínculo, sem autorização de contato; um vínculo que já existe não é tocado.
+ */
+async function vincularLojaDeOrigem(supabase: Awaited<ReturnType<typeof createClient>>, tutorId: string | null, voltar: string) {
+  const slug = /^\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:[/?]|$)/.exec(voltar)?.[1];
+  if (!slug || !tutorId || ["conta", "painel", "entrar", "senha", "auth", "c"].includes(slug)) return;
+  const loja = await lojaPorSlug(slug);
+  if (!loja) return;
+  const { data: vinculo } = await supabase.from("tutor_petshop").select("tutor_id").eq("tutor_id", tutorId).eq("petshop_id", loja.id).maybeSingle();
+  if (!vinculo) await supabase.rpc("registrar_consentimento", { p_petshop_id: loja.id, p_contato: false });
 }
 
 export async function sairTutor() {

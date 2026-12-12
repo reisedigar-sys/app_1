@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { proximo } from "../tests/helpers/datas";
-import { botao, campo, entrarComCodigo, texto } from "./util";
+import { botao, campo, texto } from "./util";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const TER = proximo(2, 14); // terça com a agenda da loja livre
@@ -39,7 +39,11 @@ test("tutor novo agenda 2 pets pelo fluxo e vê os agendamentos gravados", async
   await expect(page.getByRole("heading", { name: "Pet Feliz Centro" })).toBeVisible();
   await page.getByRole("link", { name: "Agendar banho e tosa" }).click();
   await expect(page).toHaveURL(/\/conta\/entrar\?voltar=/);
-  await entrarComCodigo(page, `tutor-${sufixo}@e2e.test`);
+  await page.getByRole("link", { name: "Criar conta" }).click();
+  await expect(page.getByRole("link", { name: "Criar conta" })).toHaveAttribute("aria-current", "page");
+  await campo(page, "E-mail").fill(`tutor-${sufixo}@e2e.test`);
+  await campo(page, "Senha").fill("senha-segura-123");
+  await botao(page, "Criar conta").click();
 
   // Perfil (nome e celular) e volta para o fluxo
   await expect(page.getByRole("heading", { name: "Seus dados" })).toBeVisible();
@@ -48,6 +52,9 @@ test("tutor novo agenda 2 pets pelo fluxo e vê os agendamentos gravados", async
   await botao(page, "Salvar e continuar").click();
   // Sem pet, vai direto cadastrar o primeiro e volta para o agendamento.
   await expect(page.getByRole("heading", { name: "Cadastrar pet" })).toBeVisible();
+  // A loja de onde veio já aparece em Minhas lojas, antes do primeiro agendamento.
+  await page.goto("/conta/lojas");
+  await expect(page.getByRole("link", { name: "Pet Feliz Centro" }).filter({ visible: true }).first()).toBeVisible();
 
   await cadastrarPet(page, "Rex", "Grande", "Longa");
   await cadastrarPet(page, "Pipoca", "Pequeno", "Curta");

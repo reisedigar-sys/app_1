@@ -40,6 +40,8 @@ export async function entrarComCodigo(page: Page, email: string) {
   const { createClient } = await import("@supabase/supabase-js");
   const { config } = await import("dotenv");
   config({ path: [".env.local", ".env.example"], quiet: true });
+  const sem = page.getByRole("link", { name: "Entrar sem senha, com código por e-mail" }).filter({ visible: true });
+  if (await sem.count()) await sem.click();
   await campo(page, "Seu e-mail").fill(email);
   await botao(page, "Receber código").click();
   await expect(page.getByText(`Enviamos um código para ${email}.`, { exact: false }).filter({ visible: true })).toBeVisible();

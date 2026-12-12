@@ -1,6 +1,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { caminhoSeguro } from "@/lib/conta/voltar";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -33,5 +34,10 @@ export async function GET(request: NextRequest) {
     url.searchParams.set("aviso", "confirmacao");
     if (cadastro === "tutor") url.searchParams.set("voltar", destino);
   } else if (error) url.searchParams.set("erro", "link");
+  else if (cadastro === "tutor" || cadastro === "equipe") {
+    // Link aberto no navegador do cadastro: quem criou a senha é o dono do e-mail. Entrar pelo código não a descarta.
+    const { data } = await supabase.auth.getUser();
+    if (data.user) await createAdminClient().auth.admin.updateUserById(data.user.id, { app_metadata: { senha_do_dono: true } });
+  }
   return NextResponse.redirect(url);
 }
