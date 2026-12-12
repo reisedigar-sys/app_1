@@ -152,6 +152,13 @@ sempre para `{Site URL}/auth/confirmar`, mesmo quando o pedido sai do painel do 
 recovery*), que não informa endereço de volta. Com o modelo padrão, só no mesmo navegador em que a pessoa pediu o link. Sem SMTP próprio (abaixo), o e-mail só chega para
 os membros da organização no Supabase.
 
+*Authentication → Emails → Templates → Confirm signup*: deixe o **modelo padrão**. O app manda no cadastro o endereço
+de volta (`/auth/confirmar?cadastro=tutor&next=<loja de onde a pessoa veio>`, ou `cadastro=equipe&next=/painel`), coberto
+pelo `/**` das Redirect URLs. No mesmo navegador do cadastro, o link abre a sessão e volta para a loja; em outro (ex.: o
+navegador do app de e-mail), a tela de entrar pede a senha e depois segue para a loja. Não troque por um modelo com
+`token_hash`: ele abriria a sessão em qualquer navegador, e quem criou a conta com o e-mail de outra pessoa (e sabe a
+senha) ficaria com a conta que a vítima completou.
+
 *Authentication → Emails → Templates → Change email address*: assunto `Salão do Pet: confirme a troca de e-mail` e, no
 corpo, o conteúdo de `supabase/templates/trocar-email.html` (o link vai para `{Site URL}/auth/confirmar` e termina em
 `/auth/email`). Em *Authentication → Sign In / Providers → Email*, deixe **Secure email change** ligado (padrão): a troca

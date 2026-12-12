@@ -7,6 +7,7 @@ import { mensagemDeErro } from "@/lib/painel/erros";
 import { type Estado, dadosDoForm, errosDeValidacao } from "@/lib/painel/estado";
 import { telefoneParaE164 } from "@/lib/painel/formatos";
 import { mensagemDeLogin } from "@/lib/conta/erro-login";
+import { origem } from "@/lib/origem";
 import { createClient } from "@/lib/supabase/server";
 
 const credenciais = z.object({
@@ -28,13 +29,20 @@ export async function cadastrarTutor(_: Estado, form: FormData): Promise<Estado>
   const dados = credenciais.safeParse(dadosDoForm(form));
   if (!dados.success) return errosDeValidacao(dados.error);
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({ email: dados.data.email, password: dados.data.senha });
+  const voltar = caminhoSeguro(form.get("voltar"));
+  // O link de confirmação abre a sessão em /auth/confirmar e segue para a tela de onde a pessoa veio (ex.: a loja).
+  const { data, error } = await supabase.auth.signUp({
+    email: dados.data.email,
+    password: dados.data.senha,
+    options: { emailRedirectTo: `${await origem()}/auth/confirmar?cadastro=tutor&next=${encodeURIComponent(voltar)}` },
+  });
   if (error) {
     if (error.code === "user_already_exists") return { ok: false, mensagem: "Já existe uma conta com esse e-mail. Entre com ela." };
     return { ok: false, mensagem: "Não foi possível criar a conta. Tente de novo." };
   }
-  if (!data.session) return { ok: true, mensagem: "Conta criada. Confirme o e-mail que enviamos e depois entre." };
-  return { ok: true, destino: comVoltar("/conta/perfil", caminhoSeguro(form.get("voltar"))) };
+  if (!data.session)
+    return { ok: true, mensagem: `Conta criada. Enviamos um link para ${dados.data.email}: abra o link e você volta direto para cá.` };
+  return { ok: true, destino: comVoltar("/conta/perfil", voltar) };
 }
 
 export async function salvarPerfil(_: Estado, form: FormData): Promise<Estado> {
