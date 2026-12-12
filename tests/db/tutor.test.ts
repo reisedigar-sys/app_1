@@ -33,6 +33,23 @@ describe("perfil do tutor", () => {
     });
   });
 
+  it("o e-mail do tutor acompanha a troca do e-mail de acesso (migração 020)", async () => {
+    await emTransacao(async (db) => {
+      await db.query(
+        `insert into auth.users (instance_id, id, aud, role, email) values ('00000000-0000-0000-0000-000000000000', 'b2000000-0000-0000-0000-000000000002', 'authenticated', 'authenticated', 'dora@tutor.test')`,
+      );
+      await db.como(usuario("b2000000-0000-0000-0000-000000000002"));
+      const [{ id }] = await db.rows<{ id: string }>("select public.salvar_perfil_tutor('Dora', '+5511977770002') as id");
+      await db.comoSuperusuario();
+      // É o que o Supabase Auth faz quando a troca é confirmada.
+      await db.query("update auth.users set email = 'dora.nova@tutor.test' where id = 'b2000000-0000-0000-0000-000000000002'");
+      expect(await db.rows("select email from public.tutor where id = $1", [id])).toEqual([{ email: "dora.nova@tutor.test" }]);
+      // Quem usa o app não chama a função do gatilho.
+      await db.como(usuario("b2000000-0000-0000-0000-000000000002"));
+      expect(await db.erro("select app.tutor_email_da_conta()")).toBe("42501");
+    });
+  });
+
   it("registra e retira o consentimento de contato e de marketing por loja", async () => {
     await emTransacao(async (db) => {
       await db.como(ana);

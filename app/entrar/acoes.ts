@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { type Estado, dadosDoForm, errosDeValidacao } from "@/lib/painel/estado";
 import { mensagemDeLogin } from "@/lib/conta/erro-login";
+import { origem } from "@/lib/origem";
 import { createClient } from "@/lib/supabase/server";
 
 const credenciais = z.object({
@@ -31,13 +32,14 @@ export async function cadastrar(_: Estado, form: FormData): Promise<Estado> {
   const { data, error } = await supabase.auth.signUp({
     email: dados.data.email,
     password: dados.data.senha,
-    options: { data: { nome: dados.data.nome } },
+    options: { data: { nome: dados.data.nome }, emailRedirectTo: `${await origem()}/auth/confirmar?cadastro=equipe&next=/painel` },
   });
   if (error) {
     if (error.code === "user_already_exists") return { ok: false, mensagem: "Já existe uma conta com esse e-mail. Entre com ela." };
     return { ok: false, mensagem: "Não foi possível criar a conta. Tente de novo." };
   }
-  if (!data.session) return { ok: true, mensagem: "Conta criada. Confirme o e-mail que enviamos e depois entre." };
+  if (!data.session)
+    return { ok: true, mensagem: `Conta criada. Enviamos um link para ${dados.data.email}: abra o link e você entra direto no painel.` };
   redirect("/painel");
 }
 

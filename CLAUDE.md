@@ -59,6 +59,10 @@ Cuidados:
 - Skills do repositório em `.claude/skills/` (`nova-migracao`, `nova-tela`, `abrir-pr`, `subir-ambiente`,
   `levar-para-producao`) e revisores em `.claude/agents/` (`revisor-seguranca`, `revisor-disponibilidade`,
   `revisor-celular`): use-os em vez de refazer os passos de memória.
+- Times (aprovados em 02/11/2026): cada tarefa leva o prefixo do time no título. Os técnicos têm um agente no
+  repositório: `[Loja]` (`time-loja`, painel do pet shop), `[Tutor]` (`time-tutor`, lado do cliente), `[Admin]`
+  (`time-admin`, área `/admin` da plataforma) e `[Qualidade]` (`time-qualidade`, revisa todo PR antes do Edigar).
+  `[Mercado]`, `[Comercial]`, `[Financeiro]` e `[Coordenação]` ficam fora do repositório (dados de negócio são privados).
 - Documentação de apoio: `README.md` (setup e banco), `PLANO-MVP.md` (plano semana a semana), `PLANO-CRESCIMENTO.md` (Meta 1),
   `PROMPTS-CLAUDE-CODE.md` (prompts por semana). Ao fim de cada semana, atualize a seção "Estado atual" abaixo.
 
@@ -137,6 +141,14 @@ Cuidados:
 - Resultados (migração 015): `resultados_do_mes` (só dono e gerência) e `petshop_indicador.faltas_antes_pct`
   (referência informada pela loja, fora de `petshop` porque a loja é pública). "Faltas evitadas" é sempre estimativa:
   taxa de antes × atendimentos realizados − faltas reais (`lib/painel/resultados.ts`).
+- Funcionamento (migração 019): `horario_funcionamento` é público e só informativo (não muda vagas; o motor segue a
+  agenda da equipe). `situacao_lojas` calcula aberto/fecha/abre no fuso da loja; bloqueio da loja inteira fecha.
+  Loja sem horário não mostra selo. Lojas existentes começaram com a união das janelas da equipe. Selo coral (aberto)
+  ou cinza (fechado), `components/selo-funcionamento.tsx`.
+- E-mail de acesso (migração 020): cartão `components/email-da-conta.tsx` em Seus dados (tutor) e em Configurar (equipe;
+  é da pessoa, não da loja). A troca usa `auth.updateUser` e só vale depois dos links de confirmação (modelo
+  `supabase/templates/trocar-email.html`, termina em `/auth/email`); `tutor.email` acompanha por trigger em `auth.users`.
+  O Supabase local sobe sem servidor de e-mail: o E2E gera o link pela API de administração.
 - Preços (`/precos`): "Preço para todas", "Mesmo preço e tempo para todos" (abre assim em adicional sem tabela),
   copiar a tabela de outro serviço e aviso antes de trocar de serviço sem salvar (`lib/painel/precos.ts`). Valores
   aceitam vírgula ou ponto como decimal ("45.90" = R$ 45,90; `reaisParaCentavos`).
@@ -170,7 +182,21 @@ Cuidados:
   `whatsapp_status`/`whatsapp_receber`, `minhas_lojas`, `mensagens_do_mes`, `petshop.logo_url`), worker com WhatsApp
   (Meta Cloud API) e Web Push, Edge Function `whatsapp` (webhook), `/{slug}/manifest.webmanifest` e ícone por loja,
   `/conta/lojas`, avisos no celular (tutor e equipe). Sem os segredos da Meta, o worker continua no provedor de teste.
-- Próximo: 7b (bot de agendamento no número da loja), depois de a 7a estar no ar e da aprovação como *Tech Provider*.
+- Semana 8a (Pix com sinal) em revisão: migração 017 (`petshop_pagamento`, `pagamento`, `pagamento_evento`,
+  `sinal_previsto`, `pagamento_webhook`, Pix vencido liberado pelo worker), `lib/pagamentos/` (Asaas e Pix simulado),
+  Edge Function `asaas` (webhook), Configurar → Pagamentos, tela do Pix do tutor e `/conta/pix/{id}`.
+- Semana 8b (devolver ou reter o sinal) em revisão, no mesmo PR da 8a: migração 018 (`pagamento_parte`, `estorno`,
+  `estornos_reservar`/`estorno_concluir`, `conferencia_reservar`, `sinais_do_mes`, `agenda_loja` com o sinal), worker
+  `notificacoes` faz os estornos e a conferência, selos na agenda, sinal na ficha, sinais do mês em Pagamentos e em
+  Resultados, Minha conta e link `/c/{token}` dizem se o sinal volta antes de cancelar. Teste no sandbox feito em
+  12/12/2026 (Pix pago, confirmação e devolução ok).
+- "Aberto agora" ([Tutor]) em revisão: migração 019 (`horario_funcionamento`, `situacao_lojas`,
+  `copiar_horario_da_equipe`), selo na página da loja, na lista de unidades e em Minhas lojas, horário da semana na
+  página da loja e Configurar → Funcionamento.
+- Cadastro do tutor ([Tutor], PR #54 e seguinte): senha continua o padrão (decisão do Edigar, 12/12); o link de
+  confirmação volta para a loja de origem, a loja entra em Minhas lojas já no perfil (vínculo sem autorização de
+  contato) e, sem pet, o perfil leva direto ao primeiro pet. "Entrar sem senha, com código por e-mail" é opção.
+- Próximo: conta real do Asaas e segredos de produção para levar a semana 8; 7b (bot de agendamento no número da loja) depois de a 7a estar no ar e da aprovação como *Tech Provider*.
 
 ## Pendências fora do código (decisão ou ação do dono do produto)
 - **Repositório público**: `reisedigar-sys/app_1` está público. Recomendado torná-lo privado
@@ -194,6 +220,32 @@ Cuidados:
 - Se o Docker Hub responder 429 (limite de downloads), puxe as imagens pelo espelho do Google e renomeie:
   `docker pull mirror.gcr.io/supabase/postgres:<versão> && docker tag mirror.gcr.io/supabase/postgres:<versão> supabase/postgres:<versão>`.
 - Rode `pnpm db:types` só com o banco local no ar (o script não apaga mais os tipos se ele estiver fora).
+
+## Decisões da semana 8
+- **Subconta por loja no Asaas**: a cobrança é emitida na subconta (dinheiro e tarifa do Pix ficam com a loja); a chave
+  de API da subconta fica no Vault (`pagamento_conta_<petshop_id>`), lida só pela chave de serviço. Comissão zero
+  fora do marketplace.
+- **Sinal só no app** (canal `app_proprio`, pedido feito pelo tutor; quem é da equipe e agenda o próprio pet pela
+  página pública faz pedido de tutor e paga o sinal, exceto encaixe, migração 021; antecedência, remarcar e
+  cancelar continuam de equipe, então cancelar devolve o sinal): `modo_sinal` nunca / faltas (`exige_sinal`) /
+  todos; percentual do pedido (padrão 30%) ou valor fixo por pet. Um Pix por pedido.
+- **QR Code estático do Asaas** (valor fixo, um pagamento, validade = prazo): não exige CPF do tutor. O webhook
+  (`PAYMENT_RECEIVED`/`CONFIRMED`) chega pela Edge Function `asaas` com o token `asaas-access-token`.
+- **15 minutos para pagar** (+2 de folga): o worker libera o horário (`app.expirar_pagamentos`), sem falta e sem aviso.
+  Enquanto aguarda, os avisos do pedido esperam (`proxima_tentativa_em`). Pix pago confirma o pedido inteiro.
+  Pix que cai depois de liberado é devolvido inteiro.
+- **Chamadas ao Asaas no servidor do app** (`lib/pagamentos/servico.ts`, `server-only`), sempre partindo do estado no
+  banco; a autorização é das funções SQL chamadas antes pelo usuário. Pix simulado só no ambiente local ou com
+  `PAGAMENTOS_TESTE=1`.
+- **Sinal dividido por pet** (`pagamento_parte`, proporcional ao valor; o resto dos centavos no último) e cada parte
+  segue o atendimento (trigger `agendamento_sinal`): tutor cancela no prazo → devolve; fora → retém; loja (equipe,
+  ou o sistema sem usuário) cancela → devolve; falta → retém; concluído → abate; desfazer o passo volta a "pago".
+  O prazo conta do horário de antes do cancelamento; remarcar mantém o sinal no mesmo agendamento.
+- **Estornos pelo worker** (Edge Function `notificacoes`, chave da subconta): até 5 tentativas (15 min × tentativa;
+  ex.: saldo insuficiente). Estorno parado em "processando" nunca é refeito (pode ter saído): vira `erro` e a loja
+  devolve pelo Asaas (aviso em Pagamentos e na ficha). O tutor não recebe mensagem; vê em Minha conta.
+- **Conferência**: cada Pix do Asaas vencido ou cancelado é consultado uma vez (1 h a 7 dias depois do vencimento,
+  `GET /payments?pixQrCodeId=`); se caiu, entra como evento do webhook (`conferencia_<id>`) e é devolvido.
 
 ## Decisões da semana 7
 - **Número central só envia** (avisos de todas as lojas, nome da loja no texto). Quem escreve para ele recebe, no
@@ -244,7 +296,8 @@ Cuidados:
 - E2E: clientes de balcão criados nos testes têm nome "E2E …" e são apagados por `e2e/limpeza.ts`.
 
 ## Decisões da semana 4
-- **Login do tutor só por e-mail** por enquanto. O telefone é obrigatório no perfil, mas não verificado: um cadastro
+- **Login do tutor só por e-mail** por enquanto (e-mail e senha; desde 12/12/2026 também código de uso único por
+  e-mail; entrar pelo código descarta uma senha sem a marca `senha_do_dono`, contra conta pré-criada por terceiro). O telefone é obrigatório no perfil, mas não verificado: um cadastro
   feito no balcão (sem conta) e um com conta podem ter o mesmo número até a verificação por código (com o WhatsApp),
   que vai unir os dois. Ninguém assume o histórico de outra pessoa só digitando um telefone.
 - **Unidade depois do serviço**: o catálogo é de cada unidade; o pedido é traduzido para a unidade escolhida pelo

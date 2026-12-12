@@ -1,19 +1,12 @@
 "use server";
 
-import { headers } from "next/headers";
 import { z } from "zod";
+import { origem } from "@/lib/origem";
 import { type Estado, dadosDoForm, errosDeValidacao } from "@/lib/painel/estado";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const para = z.enum(["tutor", "equipe"]).catch("tutor");
-
-/** Endereço do app nesta requisição (Vercel e local), para o link do e-mail voltar para o mesmo ambiente. */
-async function origem() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const protocolo = h.get("x-forwarded-proto") ?? (host?.startsWith("127.0.0.1") || host?.startsWith("localhost") ? "http" : "https");
-  return `${protocolo}://${host}`;
-}
 
 export async function pedirNovaSenha(_: Estado, form: FormData): Promise<Estado> {
   const dados = z
@@ -21,6 +14,8 @@ export async function pedirNovaSenha(_: Estado, form: FormData): Promise<Estado>
     .safeParse(dadosDoForm(form));
   if (!dados.success) return errosDeValidacao(dados.error);
   const supabase = await createClient();
+  // O modelo de e-mail do projeto (supabase/templates/recuperar-senha.html) monta o link com a Site URL e não usa este
+  // endereço; ele só vale para o modelo padrão do Supabase.
   const destino = `/senha/nova?para=${dados.data.para}`;
   const { error } = await supabase.auth.resetPasswordForEmail(dados.data.email, {
     redirectTo: `${await origem()}/auth/confirmar?next=${encodeURIComponent(destino)}`,
@@ -46,5 +41,8 @@ export async function salvarNovaSenha(_: Estado, form: FormData): Promise<Estado
   if (error?.code === "same_password") return { ok: false, erros: { senha: "Use uma senha diferente da anterior." } };
   if (error?.code === "weak_password") return { ok: false, erros: { senha: "Essa senha é fácil de adivinhar. Escolha outra." } };
   if (error) return { ok: false, mensagem: "O link expirou ou já foi usado. Peça um novo em “Esqueci a senha”." };
+  // Senha criada por quem abriu o link do e-mail: entrar pelo código não a descarta (app/conta/acoes.ts).
+  const { data: usuario } = await supabase.auth.getUser();
+  if (usuario.user) await createAdminClient().auth.admin.updateUserById(usuario.user.id, { app_metadata: { senha_do_dono: true } });
   return { ok: true, destino: dados.data.para === "equipe" ? "/painel" : "/conta" };
 }

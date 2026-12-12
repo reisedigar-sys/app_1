@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AvisosPush } from "@/components/avisos-push";
+import { EmailDaConta } from "@/components/email-da-conta";
 import { Aviso, Cartao, Carregando, Titulo } from "@/components/ui";
 import { exigirLoja } from "@/lib/painel/sessao";
 import { createClient } from "@/lib/supabase/server";
@@ -30,7 +31,10 @@ async function Conteudo({ params }: { params: Promise<{ lojaId: string }> }) {
   const { lojaId } = await params;
   const { loja } = await exigirLoja(lojaId);
   const supabase = await createClient();
-  const { data } = await supabase.rpc("checklist_onboarding", { p_petshop_id: lojaId });
+  const [{ data }, { count: faixasFuncionamento }] = await Promise.all([
+    supabase.rpc("checklist_onboarding", { p_petshop_id: lojaId }),
+    supabase.from("horario_funcionamento").select("id", { count: "exact", head: true }).eq("petshop_id", lojaId),
+  ]);
   const c = data as Checklist | null;
   const base = `/painel/${lojaId}`;
 
@@ -46,6 +50,8 @@ async function Conteudo({ params }: { params: Promise<{ lojaId: string }> }) {
       href: `${base}/precos`,
     },
     { ok: c.profissionais_sem_horario.length === 0, texto: "Todo profissional ativo tem horário", href: `${base}/horarios` },
+    // Não bloqueia o "Tudo pronto": sem horário de funcionamento, a página só não mostra "Aberto agora".
+    { ok: (faixasFuncionamento ?? 0) > 0, texto: "Horário de funcionamento (aparece para o cliente)", href: `${base}/funcionamento` },
   ];
 
   return (
@@ -94,6 +100,9 @@ async function Conteudo({ params }: { params: Promise<{ lojaId: string }> }) {
           texto="Receba um aviso quando um cliente agendar ou cancelar pelo app e quando alguém não confirmar. Cada pessoa liga no próprio celular."
         />
       </Cartao>
+
+      {/* Da pessoa logada, não da loja: cada um troca o próprio e-mail de acesso. */}
+      <EmailDaConta className="mt-4" />
 
       {c.servicos_incompletos.length > 0 && (
         <Cartao className="mt-4">

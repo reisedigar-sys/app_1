@@ -31,3 +31,25 @@ export async function entrar(page: Page, email: string, senha = "senha123") {
   await campo(page, "Senha").fill(senha);
   await botao(page, "Entrar").click();
 }
+
+/**
+ * Tutor entra (ou cria a conta) pelo código do e-mail. O Supabase local não envia e-mail: o código é gerado pela API de
+ * administração (o último gerado é o que vale).
+ */
+export async function entrarComCodigo(page: Page, email: string) {
+  const { createClient } = await import("@supabase/supabase-js");
+  const { config } = await import("dotenv");
+  config({ path: [".env.local", ".env.example"], quiet: true });
+  const sem = page.getByRole("link", { name: "Entrar sem senha, com código por e-mail" }).filter({ visible: true });
+  // Espera a tela carregar antes de decidir: senão o link ainda não existe e o teste segue sem clicar.
+  await expect(sem.or(campo(page, "Seu e-mail")).first()).toBeVisible();
+  if (await sem.count()) await sem.click();
+  await campo(page, "Seu e-mail").fill(email);
+  await botao(page, "Receber código").click();
+  await expect(page.getByText(`Enviamos um código para ${email}.`, { exact: false }).filter({ visible: true })).toBeVisible();
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+  const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  expect(error).toBeNull();
+  await campo(page, "Código").fill(data.properties!.email_otp);
+  await botao(page, "Entrar").click();
+}

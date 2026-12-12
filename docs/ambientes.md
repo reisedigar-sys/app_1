@@ -5,7 +5,7 @@
 | Para quê | Ver as entregas antes dos clientes; demonstração para os pilotos | Clientes reais |
 | Banco | Supabase `hora-do-pet-staging` (`cwnwrpvjebtzheqbhzhj`, plano Free) | Supabase `hora-do-pet-prod` (`xddxurtmevhgxwffknyb`) |
 | App | Vercel, deploy de Preview da branch `main` | Vercel, deploy de Production |
-| Endereço | `staging.salaodopet.com.br` (até lá, o endereço de Preview da `main`) | `app.salaodopet.com.br` (até lá, `hora-do-pet.vercel.app`) |
+| Endereço | `staging.salaodopet.com.br` (e o endereço de Preview da `main`) | `salaodopet.com.br` (`www` redireciona; `hora-do-pet.vercel.app` continua no ar) |
 | Origem do código | Branch `main` | Branch `producao` (atualizada por PR `main` → `producao`) |
 | Migrações | `deploy-staging.yml`, a cada merge na `main` | `deploy-producao.yml`, depois da sua aprovação |
 | App publicado por | Vercel, sozinha | `deploy-producao.yml`, **depois** das migrações (`vercel.json` desliga o deploy automático da `producao`) |
@@ -83,7 +83,7 @@ destes passos; até lá, as mensagens ficam na fila (nada é perdido, e as atras
 
 1. Gere um token aleatório (ex.: `openssl rand -hex 32`). Use um diferente para staging e para produção.
 2. *Edge Functions → Secrets* (ou `supabase secrets set --project-ref REF ...`):
-   `WORKER_TOKEN` = o token; `APP_URL` = endereço do app daquele ambiente (ex.: `https://hora-do-pet.vercel.app`).
+   `WORKER_TOKEN` = o token; `APP_URL` = endereço do app daquele ambiente (`https://staging.salaodopet.com.br` ou `https://salaodopet.com.br`).
 3. *SQL Editor*, no mesmo projeto (troque REF e TOKEN):
    ```sql
    select vault.create_secret('https://REF.supabase.co/functions/v1/notificacoes', 'worker_notificacoes_url');
@@ -120,29 +120,78 @@ de teste da Meta, que só envia para os telefones cadastrados no app da Meta.
 6. Cadastre os modelos de `docs/modelos-whatsapp.md` e espere a aprovação. Mensagem com modelo ainda não aprovado
    falha e é tentada de novo (o painel mostra o erro da Meta).
 
+### Pix com sinal (semana 8, uma vez em cada ambiente)
+O staging usa a conta de testes (sandbox) do Asaas; a produção, a conta real. Cada loja abre a própria subconta em
+*Configurar → Pagamentos*; o webhook de cada subconta é cadastrado sozinho, apontando para a Edge Function `asaas`.
+
+1. Asaas (sandbox em https://sandbox.asaas.com; real em https://www.asaas.com): conta com o CNPJ da plataforma, menu
+   do usuário → *Integrações* → *Gerar nova chave de API*. A chave aparece uma vez só (`$aact_hmlg_…` no sandbox,
+   `$aact_prod_…` na real). Na conta real, peça ao gerente do Asaas a criação de subcontas por API.
+2. Crie um token para o webhook (texto aleatório de 32 a 64 caracteres, ex.: `openssl rand -hex 24`).
+3. Vercel, *Settings → Environment Variables* (tipo sensível; Preview = staging, Production = produção):
+   `ASAAS_API_KEY` (passo 1) e `ASAAS_WEBHOOK_TOKEN` (passo 2). Publique de novo para valer.
+4. Supabase, *Edge Functions → Secrets*: `ASAAS_WEBHOOK_TOKEN` com o mesmo valor do passo 2.
+5. Opcional no staging, antes do sandbox: `PAGAMENTOS_TESTE=1` na Vercel (Preview) liga o Pix simulado (conta aprovada
+   na hora e botão "Simular pagamento"). Nunca na produção.
+
+As devoluções do sinal e a conferência dos Pix vencidos rodam no worker de notificações (Edge Function
+`notificacoes`), que já precisa estar configurado (seção do worker acima); não há segredo novo para isso.
+
+Sem `ASAAS_API_KEY`, a tela Pagamentos avisa que o recebimento ainda não está disponível (ou usa o Pix simulado, no
+ambiente local e com `PAGAMENTOS_TESTE=1`).
+
 ### Supabase Auth (cada projeto)
-*Authentication → URL Configuration*: **Site URL** = endereço do app daquele ambiente (por enquanto o da Vercel) e, em
-**Redirect URLs**, o mesmo endereço terminado em `/**` (ex.: `https://hora-do-pet.vercel.app/**`), para o link de
-"Esqueci a senha" voltar para `/auth/confirmar`. No staging, inclua também `https://hora-do-pet-*-edigar-reis.vercel.app/**`
-(prévias dos PRs). Trocar pelo domínio quando ele existir.
+*Authentication → URL Configuration*: **Site URL** = endereço do app daquele ambiente (`https://staging.salaodopet.com.br`
+ou `https://salaodopet.com.br`) e, em **Redirect URLs**, o mesmo endereço terminado em `/**`, para o link de
+"Esqueci a senha" voltar para `/auth/confirmar`. Mantenha também os endereços da Vercel (`https://hora-do-pet.vercel.app/**`
+na produção; no staging, `https://hora-do-pet-*-edigar-reis.vercel.app/**`, prévias dos PRs).
 
 *Authentication → Emails → Templates → Reset password*: assunto `Salão do Pet: crie sua nova senha` e, no corpo, o
-conteúdo de `supabase/templates/recuperar-senha.html`. Com esse modelo o link funciona em qualquer navegador; com o
-modelo padrão, só no mesmo navegador em que a pessoa pediu o link. Sem SMTP próprio (abaixo), o e-mail só chega para
+conteúdo de `supabase/templates/recuperar-senha.html`. Com esse modelo o link funciona em qualquer navegador e vai
+sempre para `{Site URL}/auth/confirmar`, mesmo quando o pedido sai do painel do Supabase (*Users → Send password
+recovery*), que não informa endereço de volta. Com o modelo padrão, só no mesmo navegador em que a pessoa pediu o link. Sem SMTP próprio (abaixo), o e-mail só chega para
 os membros da organização no Supabase.
+
+*Authentication → Emails → Templates*: o tutor cria conta com e-mail e senha (padrão) ou entra sem senha, com um
+código ("Entrar sem senha, com código por e-mail" em `/conta/entrar`).
+- **Confirm signup**: assunto `Salão do Pet: confirme seu e-mail`, corpo = `supabase/templates/confirmar-cadastro.html`
+  (link padrão `{{ .ConfirmationURL }}` + o código).
+- **Magic link**: assunto `Salão do Pet: seu código para entrar`, corpo = `supabase/templates/entrar-codigo.html`.
+
+O link do cadastro volta para `/auth/confirmar?cadastro=...&next=<loja de onde a pessoa veio>` (coberto pelo `/**` das
+Redirect URLs) e só abre a sessão no mesmo navegador (PKCE); em outro, a tela de entrar pede a senha e segue para a
+loja. Não troque o link por um com `token_hash`: ele abriria a sessão em qualquer navegador, e quem criou a conta com o
+e-mail de outra pessoa (e sabe a senha) ficaria com a conta. Pelo mesmo motivo, entrar pelo código troca a senha por uma
+aleatória e derruba as outras sessões, a menos que a senha seja do dono do e-mail (marca `senha_do_dono` em
+`app_metadata`, gravada quando o link do cadastro abre a sessão ou quando a senha é criada em "Esqueci a senha").
+
+*Authentication → Sign In / Providers → Email*: **Email OTP Length** = 6 (a tela aceita de 6 a 10) e **Email OTP
+Expiration** = 900 s (15 min; vale também para os links de "Esqueci a senha" e de troca de e-mail). *Authentication → Rate Limits*: e-mails por hora de acordo com o movimento (cada entrada é um
+e-mail); o Supabase também só deixa pedir outro código para o mesmo e-mail depois de cerca de 1 minuto. Como os pedidos saem do
+servidor do app, os limites por IP do Supabase valem para todos juntos: se houver abuso, o próximo passo é um captcha
+(Cloudflare Turnstile) no envio do código.
+
+*Authentication → Emails → Templates → Change email address*: assunto `Salão do Pet: confirme a troca de e-mail` e, no
+corpo, o conteúdo de `supabase/templates/trocar-email.html` (o link vai para `{Site URL}/auth/confirmar` e termina em
+`/auth/email`). Em *Authentication → Sign In / Providers → Email*, deixe **Secure email change** ligado (padrão): a troca
+pedida em Seus dados (cliente) ou Configurar (loja) só vale depois de abrir o link enviado ao e-mail atual e o enviado ao novo.
 
 ### Domínio
 1. Domínio `salaodopet.com.br` comprado na Hostgator (01/11/2026); o DNS é editado no painel da Hostgator.
-2. Na Vercel, *Settings → Domains*: `app.salaodopet.com.br` (Production) e `staging.salaodopet.com.br` atribuído à branch `main`.
-   A Vercel mostra os registros DNS a criar na Hostgator.
+2. Na Vercel, *Settings → Domains*: `salaodopet.com.br` (Production, com `www` redirecionando para ele) e
+   `staging.salaodopet.com.br` (Preview, branch `main`). A Vercel mostra os registros a criar na Hostgator
+   (*Editar Zona Avançada de DNS*): A no domínio e CNAME em `www` e `staging`.
+3. Os MX e o TXT `v=spf1` do ImprovMX (e-mail `contato@salaodopet.com.br` encaminhado ao Gmail) ficam como estão.
+   Passo a passo detalhado: guia `dominio-vercel-e-smtp.md` na pasta do projeto.
 
 ### E-mail de envio (SMTP)
 O e-mail embutido do Supabase envia pouquíssimas mensagens por hora e serve só para teste. Antes de clientes reais:
 
 1. Crie a conta em https://resend.com (plano gratuito: 3.000 e-mails/mês).
-2. *Domains → Add domain*: use um subdomínio, ex.: `mail.salaodopet.com.br`. Crie na Hostgator os registros DNS
-   mostrados (SPF, DKIM) e aguarde a verificação.
-3. *API Keys → Create*: guarde a chave.
+2. *Domains → Add domain*: `mail.salaodopet.com.br` (região São Paulo). Crie na Hostgator os registros DNS
+   mostrados (DKIM, MX e SPF em `send.mail`) e aguarde a verificação. O subdomínio não interfere no e-mail de
+   entrada da raiz (ImprovMX).
+3. *API Keys → Create*: uma chave por ambiente (`supabase-staging`, `supabase-producao`), só *Sending access*.
 4. Em cada projeto Supabase: *Authentication → Emails → SMTP Settings → Enable custom SMTP*:
    host `smtp.resend.com`, porta `465`, usuário `resend`, senha = a API key, remetente `nao-responda@mail.salaodopet.com.br`,
    nome da marca.

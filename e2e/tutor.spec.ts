@@ -50,8 +50,11 @@ test("tutor novo agenda 2 pets pelo fluxo e vê os agendamentos gravados", async
   await campo(page, "Seu nome").fill("Teste Tutor");
   await campo(page, "Celular (WhatsApp)").fill(`119${sufixo}`);
   await botao(page, "Salvar e continuar").click();
-  await expect(texto(page, "Quem vai tomar banho?")).toBeVisible();
-  await expect(texto(page, "Você ainda não cadastrou nenhum pet.")).toBeVisible();
+  // Sem pet, vai direto cadastrar o primeiro e volta para o agendamento.
+  await expect(page.getByRole("heading", { name: "Cadastrar pet" })).toBeVisible();
+  // A loja de onde veio já aparece em Minhas lojas, antes do primeiro agendamento.
+  await page.goto("/conta/lojas");
+  await expect(page.getByRole("link", { name: "Pet Feliz Centro" }).filter({ visible: true }).first()).toBeVisible();
 
   await cadastrarPet(page, "Rex", "Grande", "Longa");
   await cadastrarPet(page, "Pipoca", "Pequeno", "Curta");
@@ -73,6 +76,8 @@ test("tutor novo agenda 2 pets pelo fluxo e vê os agendamentos gravados", async
   await expect(page.getByRole("heading", { name: "Em qual unidade?" })).toBeVisible();
   const unidades = page.getByRole("radiogroup", { name: "Unidades" });
   await expect(unidades.locator("label").filter({ hasText: "Pet Feliz Zona Sul" })).toBeVisible();
+  // "Aberto agora" de cada unidade (as duas têm horário de funcionamento no seed).
+  await expect(unidades.locator("[data-selo-funcionamento]")).toHaveCount(2);
   await unidades.locator("label").filter({ hasText: "Pet Feliz Centro" }).click();
   await verHorarios.click();
 
@@ -157,7 +162,7 @@ test("tutor novo agenda 2 pets pelo fluxo e vê os agendamentos gravados", async
 });
 
 test("tutor com histórico vê a contagem do próximo, desiste de cancelar e agenda de novo o último banho", async ({ page }) => {
-  await page.goto("/conta/entrar?voltar=/conta/agendamentos");
+  await page.goto("/conta/entrar?modo=senha&voltar=/conta/agendamentos");
   await campo(page, "E-mail").fill("ana@tutor.test");
   await campo(page, "Senha").fill("senha123");
   await botao(page, "Entrar").click();
@@ -184,7 +189,7 @@ test("tutor com histórico vê a contagem do próximo, desiste de cancelar e age
 });
 
 test("em Meus pets, o cartão mostra o último atendimento e agenda direto para o pet", async ({ page }) => {
-  await page.goto("/conta/entrar?voltar=/conta/pets");
+  await page.goto("/conta/entrar?modo=senha&voltar=/conta/pets");
   await campo(page, "E-mail").fill("ana@tutor.test");
   await campo(page, "Senha").fill("senha123");
   await botao(page, "Entrar").click();
@@ -199,7 +204,7 @@ test("em Meus pets, o cartão mostra o último atendimento e agenda direto para 
 });
 
 test("no cadastro, a raça sugere porte e pelagem e o resto fica recolhido", async ({ page }) => {
-  await page.goto("/conta/entrar?voltar=/conta/pets/novo");
+  await page.goto("/conta/entrar?modo=senha&voltar=/conta/pets/novo");
   await campo(page, "E-mail").fill("bruno@tutor.test");
   await campo(page, "Senha").fill("senha123");
   await botao(page, "Entrar").click();
@@ -224,7 +229,7 @@ test("no cadastro, a raça sugere porte e pelagem e o resto fica recolhido", asy
 });
 
 test("com um só profissional apto, o fluxo mostra quem atende em vez do filtro", async ({ page }) => {
-  await page.goto("/conta/entrar?voltar=/banho-e-cia-moema/agendar");
+  await page.goto("/conta/entrar?modo=senha&voltar=/banho-e-cia-moema/agendar");
   await campo(page, "E-mail").fill("ana@tutor.test");
   await campo(page, "Senha").fill("senha123");
   await botao(page, "Entrar").click();
