@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AvisosPush } from "@/components/avisos-push";
+import { EmailDaConta } from "@/components/email-da-conta";
 import { Cartao, Carregando } from "@/components/ui";
 import { exigirConta, tutorAtual } from "@/lib/conta/sessao";
 import { caminhoSeguro } from "@/lib/conta/voltar";
@@ -38,6 +39,7 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Record<string,
           <AvisosPush escopo="tutor" texto="Receba neste celular as confirmações, os lembretes e o aviso de pet pronto de todas as suas lojas, de graça." />
         </Cartao>
       )}
+      {telefone && <EmailDaConta />}
     </div>
   );
 }
