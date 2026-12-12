@@ -188,14 +188,15 @@ Cuidados:
 - Semana 8b (devolver ou reter o sinal) em revisão, no mesmo PR da 8a: migração 018 (`pagamento_parte`, `estorno`,
   `estornos_reservar`/`estorno_concluir`, `conferencia_reservar`, `sinais_do_mes`, `agenda_loja` com o sinal), worker
   `notificacoes` faz os estornos e a conferência, selos na agenda, sinal na ficha, sinais do mês em Pagamentos e em
-  Resultados, Minha conta e link `/c/{token}` dizem se o sinal volta antes de cancelar. Falta o teste no sandbox.
+  Resultados, Minha conta e link `/c/{token}` dizem se o sinal volta antes de cancelar. Teste no sandbox feito em
+  12/12/2026 (Pix pago, confirmação e devolução ok).
 - "Aberto agora" ([Tutor]) em revisão: migração 019 (`horario_funcionamento`, `situacao_lojas`,
   `copiar_horario_da_equipe`), selo na página da loja, na lista de unidades e em Minhas lojas, horário da semana na
   página da loja e Configurar → Funcionamento.
 - Cadastro leve ([Tutor]) em revisão: tutor entra sem senha, com código por e-mail (`/conta/entrar`; "Prefiro entrar
   com senha" continua), o link do cadastro volta para a loja de origem e, sem pet, o perfil leva direto ao primeiro pet.
   Antes do merge: colar os modelos "Confirm signup" e "Magic link" (com o código) no Supabase (`docs/ambientes.md`).
-- Próximo: teste da semana 8 no sandbox do Asaas; 7b (bot de agendamento no número da loja) depois de a 7a estar no ar e da aprovação como *Tech Provider*.
+- Próximo: conta real do Asaas e segredos de produção para levar a semana 8; 7b (bot de agendamento no número da loja) depois de a 7a estar no ar e da aprovação como *Tech Provider*.
 
 ## Pendências fora do código (decisão ou ação do dono do produto)
 - **Repositório público**: `reisedigar-sys/app_1` está público. Recomendado torná-lo privado
@@ -224,7 +225,9 @@ Cuidados:
 - **Subconta por loja no Asaas**: a cobrança é emitida na subconta (dinheiro e tarifa do Pix ficam com a loja); a chave
   de API da subconta fica no Vault (`pagamento_conta_<petshop_id>`), lida só pela chave de serviço. Comissão zero
   fora do marketplace.
-- **Sinal só no app** (canal `app_proprio`, pedido feito pelo tutor): `modo_sinal` nunca / faltas (`exige_sinal`) /
+- **Sinal só no app** (canal `app_proprio`, pedido feito pelo tutor; quem é da equipe e agenda o próprio pet pela
+  página pública faz pedido de tutor e paga o sinal, exceto encaixe, migração 021; antecedência, remarcar e
+  cancelar continuam de equipe, então cancelar devolve o sinal): `modo_sinal` nunca / faltas (`exige_sinal`) /
   todos; percentual do pedido (padrão 30%) ou valor fixo por pet. Um Pix por pedido.
 - **QR Code estático do Asaas** (valor fixo, um pagamento, validade = prazo): não exige CPF do tutor. O webhook
   (`PAYMENT_RECEIVED`/`CONFIRMED`) chega pela Edge Function `asaas` com o token `asaas-access-token`.
