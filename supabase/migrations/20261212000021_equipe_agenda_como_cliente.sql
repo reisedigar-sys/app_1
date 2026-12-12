@@ -1,7 +1,8 @@
 -- Equipe agendando o próprio pet pela página pública paga o sinal como cliente.
 -- Antes, criar_pedido gravava esse pedido como "equipe" (sem Pix), mas a revisão do agendamento mostrava o sinal
--- (sinal_previsto olha só o tutor). Agora, no canal do app, com o próprio tutor e sem encaixe, a pessoa age como
--- tutor: o pedido é "tutor", o Pix é criado e valem antecedência mínima e janela da loja.
+-- (sinal_previsto olha só o tutor). Agora, no canal do app, com o próprio tutor e sem encaixe, o pedido é gravado
+-- como "tutor" e o Pix é criado. Antecedência e janela continuam de equipe, como na lista de horários
+-- (dias_com_vaga, horarios_do_dia), para a tela não oferecer um horário que a criação recusaria.
 -- O restante de criar_pedido é igual ao da migração 004 (create or replace mantém os grants).
 
 create or replace function public.criar_pedido(
@@ -31,15 +32,13 @@ declare
   v_preco int;
 begin
   -- Autorização ---------------------------------------------------------------
-  -- Quem é da equipe e agenda o próprio pet pelo app (página pública) age como cliente: mesmas regras de
-  -- antecedência e janela, e o sinal é cobrado como de qualquer tutor (migração 021). Encaixe continua da equipe.
-  if not v_servico and v_equipe and not p_encaixe and p_canal in ('app_proprio', 'marketplace')
-     and p_tutor_id is not null and p_tutor_id = app.tutor_atual() then
-    v_equipe := false;
-  end if;
-
   if v_servico then
     v_criado_por_tipo := case when p_canal = 'whatsapp' then 'bot_whatsapp' else 'sistema' end;
+  -- Quem é da equipe e agenda o próprio pet pelo app (página pública) faz um pedido de cliente: o sinal é cobrado
+  -- como de qualquer tutor (migração 021). Encaixe continua da equipe.
+  elsif v_equipe and not p_encaixe and p_canal in ('app_proprio', 'marketplace')
+        and p_tutor_id is not null and p_tutor_id = app.tutor_atual() then
+    v_criado_por_tipo := 'tutor';
   elsif v_equipe then
     v_criado_por_tipo := 'equipe';
   elsif p_tutor_id is not null and p_tutor_id = app.tutor_atual() then

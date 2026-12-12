@@ -223,7 +223,8 @@ Cuidados:
   de API da subconta fica no Vault (`pagamento_conta_<petshop_id>`), lida só pela chave de serviço. Comissão zero
   fora do marketplace.
 - **Sinal só no app** (canal `app_proprio`, pedido feito pelo tutor; quem é da equipe e agenda o próprio pet pela
-  página pública conta como tutor, exceto encaixe, migração 021): `modo_sinal` nunca / faltas (`exige_sinal`) /
+  página pública faz pedido de tutor e paga o sinal, exceto encaixe, migração 021; antecedência, remarcar e
+  cancelar continuam de equipe, então cancelar devolve o sinal): `modo_sinal` nunca / faltas (`exige_sinal`) /
   todos; percentual do pedido (padrão 30%) ou valor fixo por pet. Um Pix por pedido.
 - **QR Code estático do Asaas** (valor fixo, um pagamento, validade = prazo): não exige CPF do tutor. O webhook
   (`PAYMENT_RECEIVED`/`CONFIRMED`) chega pela Edge Function `asaas` com o token `asaas-access-token`.
